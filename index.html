@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Monitoring System</title>
+
+  <style>
+    :root {
+      --ink: #1f2a44;
+      --muted: #5c6f87;
+      --line: #e9edf2;
+      --bg: #f4f7fc;
+      --card: #fff;
+      --blue: #1f3b62;
+      --green: #2e7d32;
+      --red: #c0392b;
+      --amber: #b85c1a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 24px;
+    }
+
+    .shell {
+      max-width: 1240px;
+      margin: auto;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    #loginView {
+      width: min(100%, 460px);
+      margin: 8vh auto 0;
+      padding: 32px 32px 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 1.85rem);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 8px 0 28px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin: 16px 0 6px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid #cfdfed;
+      border-radius: 1.2rem;
+      padding: 13px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 3px solid #bfdbfe;
+      border-color: var(--blue);
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 750;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .primary {
+      width: 100%;
+      margin-top: 22px;
+      background: var(--blue);
+      color: #fff;
+      border-radius: 2rem;
+    }
+
+    .primary:hover {
+      background: #0f2a4a;
+    }
+
+    .error {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--red);
+      font-size: 0.88rem;
+    }
+
+    #dashboardView {
+      display: none;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge.live {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge.alert {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .secondary {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: #334155;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(145px, 1fr));
+      gap: 14px;
+    }
+
+    .metric {
+      min-height: 145px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-color: #eef2f8;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      margin: 9px 0 3px;
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .control {
+      padding: 24px;
+    }
+
+    .control h2 {
+      margin: 0 0 7px;
+      font-size: 1.1rem;
+    }
+
+    .control p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+
+    .socket-state {
+      font-size: 1.25rem;
+      font-weight: 850;
+    }
+
+    .on {
+      color: var(--green);
+    }
+
+    .off {
+      color: var(--amber);
+    }
+
+    .tripped {
+      color: var(--red);
+    }
+
+    .socket-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px 0 4px;
+    }
+
+    .socket-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 62px;
+      height: 34px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      padding: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 26px;
+      width: 26px;
+      left: 4px;
+      bottom: 4px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--green);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(28px);
+    }
+
+    .switch input:focus-visible + .slider {
+      outline: 3px solid #bfdbfe;
+      outline-offset: 3px;
+    }
+
+    .switch input:disabled + .slider {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .alert-box {
+      border-left: 5px solid var(--red);
+      background: #fef2f2;
+      color: #7f1d1d;
+      padding: 13px;
+      border-radius: 8px;
+      font-weight: 650;
+      display: none;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 14px !important;
+    }
+
+    .limit-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .limit-row label {
+      margin: 0 0 6px;
+    }
+
+    .save-limits {
+      background: #eef2fa;
+      color: #1f3b62;
+      border: 1px solid #cbdae9;
+      border-radius: 2rem;
+      width: 100%;
+    }
+
+    @media (max-width: 1000px) {
+      .metrics {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      body {
+        padding: 15px;
+      }
+
+      .header,
+      .control-grid {
+        display: block;
+      }
+
+      .header-actions {
+        margin-top: 14px;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .control + .control {
+        margin-top: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="shell">
+    <section id="loginView" class="panel">
+      <h1>Power Monitoring System</h1>
+      <p class="subtitle">Live power readings</p>
+
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" required>
+
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+
+        <button class="primary" type="submit">Access dashboard</button>
+        <div id="loginError" class="error" role="alert"></div>
+      </form>
+    </section>
+
+    <section id="dashboardView">
+      <header class="header">
+        <div>
+          <h1>Power Monitoring System</h1>
+          <p>Live power readings</p>
+        </div>
+
+        <div class="header-actions">
+          <span id="connectionBadge" class="badge">Connecting...</span>
+          <button id="logoutButton" class="secondary" type="button">Log out</button>
+        </div>
+      </header>
+
+      <div class="metrics">
+        <article class="panel metric">
+          <span class="metric-label">Voltage</span>
+          <output id="voltage" class="metric-value">--</output>
+          <span class="unit">volts (V)</span>
+        </article>
+
+        <article class="panel metric">
+          <span class="metric-label">Current</span>
+          <output id="current" class="metric-value">--</output>
+          <span class="unit">amperes (A)</span>
+        </article>
+
+        <article class="panel metric">
+          <span class="metric-label">Power</span>
+          <output id="power" class="metric-value">--</output>
+          <span class="unit">watts (W)</span>
+        </article>
+
+        <article class="panel metric">
+          <span class="metric-label">Energy</span>
+          <output id="energy" class="metric-value">--</output>
+          <span class="unit">kilowatt-hours (kWh)</span>
+        </article>
+
+        <article class="panel metric">
+          <span class="metric-label">Frequency</span>
+          <output id="frequency" class="metric-value">--</output>
+          <span class="unit">hertz (Hz)</span>
+        </article>
+
+        <article class="panel metric">
+          <span class="metric-label">Power factor</span>
+          <output id="powerFactor" class="metric-value">--</output>
+          <span class="unit">cos phi</span>
+        </article>
+      </div>
+
+      <div class="control-grid">
+        <section class="panel control">
+          <h2>Socket</h2>
+
+          <div class="socket-layout">
+            <div>
+              <span class="socket-label">Socket status</span>
+              <div id="socketState" class="socket-state off">OFF</div>
+            </div>
+
+            <label class="switch" aria-label="Turn socket on or off">
+              <input id="socketToggle" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <p class="small">Use the toggle to turn the socket on or off.</p>
+        </section>
+
+        <section class="panel control">
+          <h2>Protection settings</h2>
+
+          <p>The socket turns off when either reading is above its selected limit. It stays off until you turn it on again.</p>
+
+          <div class="limit-row">
+            <div>
+              <label for="voltageLimit">Voltage limit</label>
+              <select id="voltageLimit">
+                <option value="0">Off</option>
+                <option value="220">220 V</option>
+                <option value="230">230 V</option>
+                <option value="240">240 V</option>
+                <option value="250">250 V</option>
+                <option value="260">260 V</option>
+                <option value="280">280 V</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="currentLimit">Current limit</label>
+              <select id="currentLimit">
+                <option value="0">Off</option>
+                <option value="0.5">0.5 A</option>
+                <option value="1">1 A</option>
+                <option value="2">2 A</option>
+                <option value="5">5 A</option>
+                <option value="10">10 A</option>
+                <option value="13">13 A</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="saveLimitsButton" class="save-limits" type="button">
+            Save protection settings
+          </button>
+
+          <div id="alertBox" class="alert-box" role="alert"></div>
+          <p id="limitInfo" class="small">Configured limit: not received from controller.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2KMGmNshMR3M8Hwv7DUlOHXVemjAfKXs",
+      authDomain: "power-monitor-system-6430e.firebaseapp.com",
+      databaseURL: "https://power-monitor-system-6430e-default-rtdb.firebaseio.com",
+      projectId: "power-monitor-system-6430e",
+      storageBucket: "power-monitor-system-6430e.firebasestorage.app",
+      messagingSenderId: "713835482923",
+      appId: "1:713835482923:web:00804d42bec52fcc10ff6e"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const powerRef = firebase.database().ref("power_monitor");
+
+    const LOGIN_USER = "power monitoring system";
+    const LOGIN_PASSWORD = "1122334455";
+
+    let loggedIn = false;
+    let socketOn = false;
+    let tripped = false;
+
+    const $ = id => document.getElementById(id);
+
+    const number = (value, decimals) =>
+      Number.isFinite(Number(value)) ? Number(value).toFixed(decimals) : "--";
+
+    function setMetric(id, value, decimals) {
+      $(id).textContent = number(value, decimals);
+      $(id).className = "metric-value";
+    }
+
+    function asBoolean(value) {
+      return (
+        value === true ||
+        value === 1 ||
+        value === "1" ||
+        String(value).toLowerCase() === "on" ||
+        String(value).toLowerCase() === "true"
+      );
+    }
+
+    function updateSocketUI() {
+      const state = $("socketState");
+      const toggle = $("socketToggle");
+
+      toggle.checked = socketOn;
+      toggle.disabled = false;
+
+      if (tripped) {
+        state.textContent = "PROTECTION TRIPPED";
+        state.className = "socket-state tripped";
+        return;
+      }
+
+      state.textContent = socketOn ? "ON" : "OFF";
+      state.className = "socket-state " + (socketOn ? "on" : "off");
+    }
+
+    function render(data) {
+      data = data || {};
+
+      setMetric("voltage", data.voltage, 1);
+      setMetric("current", data.current, 2);
+      setMetric("power", data.power, 1);
+      setMetric("energy", data.energy, 3);
+      setMetric("frequency", data.frequency, 1);
+      setMetric("powerFactor", data.power_factor, 2);
+
+      socketOn = asBoolean(data.socket_state);
+      tripped = asBoolean(data.overload_tripped);
+
+      const limits = [];
+
+      if (Number(data.voltage_limit) > 0) {
+        limits.push(number(data.voltage_limit, 0) + " V");
+      }
+
+      if (Number(data.current_limit) > 0) {
+        limits.push(number(data.current_limit, 2) + " A");
+      }
+
+      $("voltageLimit").value = String(Number(data.voltage_limit) || 0);
+      $("currentLimit").value = String(Number(data.current_limit) || 0);
+
+      $("limitInfo").textContent = limits.length
+        ? "Configured protection limit: " + limits.join(" or ") + "."
+        : "Configured limit: not received from controller.";
+
+      const alert = $("alertBox");
+      alert.style.display = tripped ? "block" : "none";
+
+      alert.textContent = tripped
+        ? "Protection tripped. The socket is off. Change the load if needed, then turn the socket on again from this dashboard."
+        : "";
+
+      updateSocketUI();
+    }
+
+    function startListener() {
+      powerRef.on(
+        "value",
+        snapshot => {
+          $("connectionBadge").textContent = "Live";
+          $("connectionBadge").className = "badge live";
+          render(snapshot.val());
+        },
+        error => {
+          console.error(error);
+          $("connectionBadge").textContent = "Connection error";
+          $("connectionBadge").className = "badge alert";
+        }
+      );
+    }
+
+    $("loginForm").addEventListener("submit", event => {
+      event.preventDefault();
+
+      const username = $("username").value.trim();
+      const password = $("password").value;
+
+      if (username !== LOGIN_USER || password !== LOGIN_PASSWORD) {
+        $("loginError").textContent = "Incorrect username or password.";
+        return;
+      }
+
+      loggedIn = true;
+      $("loginError").textContent = "";
+      $("loginView").style.display = "none";
+      $("dashboardView").style.display = "block";
+
+      startListener();
+    });
+
+    $("socketToggle").addEventListener("change", async () => {
+      if (!loggedIn) return;
+
+      const requestedState = $("socketToggle").checked;
+
+      $("socketToggle").disabled = true;
+
+      try {
+        await powerRef.update({
+          socket_command: requestedState ? "on" : "off",
+          manual_override: true
+        });
+      } catch (error) {
+        console.error(error);
+        alert("Socket command could not be sent. Check your Firebase rules and connection.");
+      } finally {
+        $("socketToggle").disabled = false;
+      }
+    });
+
+    $("saveLimitsButton").addEventListener("click", async () => {
+      const button = $("saveLimitsButton");
+
+      button.disabled = true;
+      button.textContent = "Saving...";
+
+      try {
+        await powerRef.update({
+          voltage_limit: Number($("voltageLimit").value),
+          current_limit: Number($("currentLimit").value)
+        });
+      } catch (error) {
+        console.error(error);
+        alert("Protection settings could not be saved. Check your Firebase rules and connection.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save protection settings";
+      }
+    });
+
+    $("logoutButton").addEventListener("click", () => {
+      powerRef.off();
+
+      loggedIn = false;
+      $("dashboardView").style.display = "none";
+      $("loginView").style.display = "block";
+      $("password").value = "";
+    });
+  </script>
+</body>
+</html>
